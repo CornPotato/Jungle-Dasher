@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jungle Dasher</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+
+<body>
+  <canvas></canvas>
+  <button id="play-pause-button">
+    <img src="/images/play-button.png" alt="play button ">
+  </button>
+  <div id="score-board">
+    <span>
+      High score: <span id="high-score">000000000</span>
+    </span> <br />
+    <span>
+      score: <span id="score">000000000</span>
+    </span>
+  </div>
+  <div id="menu-container">
+    <div id="menu">
+      <h1>
+        Jungle Dasher
+      </h1>
+      <div id="score-menu">
+        <p>
+          Score 
+          <br />
+          <span>000000000</span>
+        </p>
+        <p id="menu-high-score"></p>
+        
+      </div>
+      <div id="menu-btn-container">
+        <button id="new-game-btn">
+          New Game
+        </button>
+       <button id="continue-btn">
+          Continue
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+
+</html>
