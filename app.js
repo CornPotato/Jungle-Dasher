@@ -17,32 +17,33 @@ let saved = JSON.parse(localStorage.getItem("gameState")) || {};
 let score = saved.score || 0;
 let highScore = Number(localStorage.getItem("highScore")) || 0;
 let displayScore = Math.trunc(score).toString().padStart(9, '0');
-let displayHighScore = Math.trunc(highScore).toString().padStart('9', 0);
+let displayHighScore = Math.trunc(highScore).toString().padStart(9, '0');
 
 
 //funtion
 let gameOver = false;
 let gamePaused = true;
-let isLoopCanceled = false;
 let animationId;
 
 
-//road
-let roadHeight = 70;
-let roadWidth = roadHeight * 20;
-let roadX = saved.roadX || 0;
-let roadX2 = saved.roadX2 || roadX + roadWidth;
-let roadImg;
-let roadImg2;
+//layers
+let layerHeight = canvasWidth;
+let layerWidth = layerHeight * 4;
+let foregroundX = saved.foregroundX || 0;
+let midgroundX = saved.midgroundX || 0;
+let backgroundX = saved.backgroundX || 0;
+let backgroundImg = new Image();
+let midgroundImg = new Image();
+let foregroundImg = new Image();
 
 
 //player
-let playerHeight = 70;
-let playerWidth = playerHeight * 20 / 31;
+let playerHeight = 60;
+let playerWidth = playerHeight * 3 / 4;
 let playerX = saved.playerX || 50;
-let playerY = saved.playerY || roadHeight - (roadHeight * 3 / 16);
+let playerY = saved.playerY || layerHeight - (layerHeight / 4) - playerHeight;
 
-let playerImg;
+let playerImg = new Image();
 
 let player = {
   x: playerX,
@@ -51,22 +52,29 @@ let player = {
   width: playerWidth
 }
 
+let frames = 0;
+let currentFrame = 0;
+let playerFrameX = (currentFrame * 17);
+
 
 //obstacle
 let obstacleArray = saved.obstacles || [];
 
-let obstacleHeight = 25;
-let obstacleWidth = 25;
-let obstacleX = roadWidth;
-let obstacleY = roadHeight - (roadHeight * 3 / 16);
+let obstacleHeight = 32;
+let obstacleWidth = obstacleHeight;
+let obstacleX = layerWidth;
+let obstacleY = layerHeight - (layerHeight / 4) - obstacleHeight;
+let obstacleImg1 = new Image();
+let obstacleImg2 = new Image();
+let obstacleImgs = [obstacleImg1, obstacleImg2];
 let obstacleTimer = saved.obstacleTimer || 0;
-let obstacleDelay = saved.obstacleDelay || 60 + 100 * Math.random(); 
+let obstacleDelay = saved.obstacleDelay || 60 + 100 * Math.random();
 
 
 //physics
 let velocityX = saved.velocityX || -6;
 let velocityY = saved.velocityY || 0;
-let gravity = -0.3;
+let gravity = 0.3;
 let friction = saved.friction || 0;
 
 
@@ -74,6 +82,8 @@ window.onload = function() {
   canvas.height = canvasHeight;
   canvas.width = canvasWidth;
   ctx.imageSmoothingEnabled = false;
+  ctx.translate(canvasWidth, 0)
+  ctx.rotate(Math.PI / 2);
   
   playPauseButton.addEventListener("click", () => {
     if (!gamePaused) {
@@ -97,10 +107,11 @@ window.onload = function() {
     
     
     score = 0;
-    roadX = 0
-    roadX2 = roadX + roadWidth;
+    foregroundX = 0;
+    midgroundX = 0;
+    backgroundX = 0;
     playerX = 50;
-    playerY = roadHeight - (roadHeight * 3 / 16);
+    playerY = layerHeight - (layerHeight / 4) - playerHeight;
     player.x = playerX;
     player.y = playerY;
     velocityX = -6;
@@ -131,37 +142,49 @@ window.onload = function() {
   document.getElementById("high-score").textContent = displayHighScore;
   document.getElementById("score").textContent = displayScore;
   
-  //draw road
-  roadImg = new Image();
-  roadImg.src = "/images/grass-road.png";
-  roadImg.onload = function() {
-    ctx.drawImage(roadImg, 0, roadX, roadHeight, roadWidth);
+  //draw layers
+  backgroundImg.src = "/images/background.png";
+  midgroundImg.src = "/images/midground.png";
+  foregroundImg.src = "/images/foreground.png";
+  
+  backgroundImg.onload = function() {
+    ctx.drawImage(backgroundImg, backgroundX, 0, layerWidth, layerHeight);
+    ctx.drawImage(backgroundImg, backgroundX + layerWidth, 0, layerWidth, layerHeight);
   }
-  roadImg2 = new Image();
-  roadImg2.src = "/images/grass-road.png";
-  roadImg2.onload = function() {
-    ctx.drawImage(roadImg2, 0, roadX2, roadHeight, roadWidth);
+  
+  midgroundImg.onload = function() {
+    ctx.drawImage(midgroundImg, midgroundX, 0, layerWidth, layerHeight);
+    ctx.drawImage(midgroundImg, midgroundX + layerWidth, 0, layerWidth, layerHeight);
+  }
+  
+  foregroundImg.onload = function() {
+    ctx.drawImage(foregroundImg, foregroundX, 0, layerWidth, layerHeight);
+    ctx.drawImage(foregroundImg, foregroundX + layerWidth, 0, layerWidth, layerHeight);
   }
   
   
   //draw player
-  playerImg = new Image();
   playerImg.src = "/images/player.png";
   playerImg.onload = function() {
-    ctx.drawImage(playerImg, player.y, player.x, player.height, player.width);
+    ctx.drawImage(playerImg, 0, 0, 17, 20, player.x, player.y, player.width, player.height);
   }
   
   canvas.addEventListener("touchstart", () => {
-    if (!gameOver && !gamePaused && player.y == roadHeight - (roadHeight * 3 / 16)) {
-      velocityY = 6;
+    if (!gameOver && !gamePaused && player.y == layerHeight - (layerHeight / 4) - playerHeight) {
+      velocityY = -6;
     }
   });
   
   //draw obstacle
-  for (let i = 0; i < obstacleArray.length; i++) {
-    let obstacle = obstacleArray[i];
-    ctx.fillStyle = "green";
-    ctx.fillRect(obstacle.y, obstacle.x, obstacle.height, obstacle.width);
+  obstacleArray.forEach(obstacle => {
+    obstacle.img = obstacleImgs[obstacle.index];
+  });
+  obstacleImg1.src = "/images/obstacle-1.png";
+  obstacleImg2.src = "/images/obstacle-2.png";
+  obstacleImg1.onload = function() {
+    obstacleArray.forEach(obstacle => {
+      ctx.drawImage(obstacle.img, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    });
   }
 }
 
@@ -185,18 +208,27 @@ function update() {
     
     displayScore = Math.trunc(score).toString().padStart(9, '0');
     displayHighScore = Math.trunc(highScore).toString().padStart(9, '0');
-  
+    
     
     friction += -0.001;
     velocityX += Math.trunc(friction);
     friction -= Math.trunc(friction);
     
-    player.y = Math.max(player.y + velocityY, roadHeight - (roadHeight * 3 / 16));
+    player.y = Math.min(player.y + velocityY, layerHeight - (layerHeight / 4) - playerHeight);
+    
+    
+    frames = (frames + 1) % 3;
+    
+    if (frames == 2 && player.y == layerHeight - (layerHeight / 4) - playerHeight) {
+      currentFrame = (currentFrame + 1) % 4;
+      playerFrameX = (currentFrame * 17);
+    }
   }
   
   
-  roadX += velocityX;
-  roadX2 += velocityX;
+  foregroundX += velocityX;
+  midgroundX += Math.trunc(velocityX / 2);
+  backgroundX += Math.trunc(velocityX / 6);
   
   velocityY += gravity;
   
@@ -206,8 +238,7 @@ function update() {
     placeObstacle();
   }
   
-  for (let i = 0; i < obstacleArray.length; i++) {
-    let obstacle = obstacleArray[i];
+  obstacleArray.forEach(obstacle => {
     obstacle.x += velocityX;
     
     if (isColliding(player, obstacle)) {
@@ -223,12 +254,13 @@ function update() {
         scoreMenu.innerHTML = `<p>New High Score<br/><span style = "color: #E3B311"></span></p>`;
       }
     }
-  }
+  });
   
   let gameState = {
     score,
-    roadX,
-    roadX2,
+    foregroundX,
+    midgroundX,
+    backgroundX,
     playerX: player.x,
     playerY: player.y,
     velocityX,
@@ -242,10 +274,11 @@ function update() {
   if (gameOver) {
     gameState = {
       score: 0,
-      roadX: 0,
-      roadX2: roadWidth,
+      foregroundX: 0,
+      midgroundX: 0,
+      backgroundX: 0,
       playerX: 50,
-      playerY: roadHeight - (roadHeight * 3 / 16),
+      playerY: layerHeight - (layerHeight / 4) - playerHeight,
       velocityX: -6,
       velocityY: 0,
       friction: 0,
@@ -258,37 +291,48 @@ function update() {
   localStorage.setItem("gameState", JSON.stringify(gameState));
 }
 
-function renderRoad() {
-  if (roadX <= -roadWidth) {
-    roadX = roadX2 + roadWidth;
+function renderLayer() {
+  if (foregroundX <= -layerWidth) {
+    foregroundX += layerWidth;
   }
   
-  if (roadX2 <= -roadWidth) {
-    roadX2 = roadX + roadWidth;
+  if (midgroundX <= -layerWidth) {
+    midgroundX += layerWidth;
   }
   
-  ctx.drawImage(roadImg, 0, roadX, roadHeight, roadWidth);
-  ctx.drawImage(roadImg2, 0, roadX2, roadHeight, roadWidth);
+  if (backgroundX <= -layerWidth) {
+    backgroundX += layerWidth;
+  }
+  
+  ctx.drawImage(backgroundImg, backgroundX, 0, layerWidth, layerHeight);
+  ctx.drawImage(backgroundImg, backgroundX + layerWidth, 0, layerWidth, layerHeight);
+  
+  ctx.drawImage(midgroundImg, midgroundX, 0, layerWidth, layerHeight);
+  ctx.drawImage(midgroundImg, midgroundX + layerWidth, 0, layerWidth, layerHeight);
+  
+  ctx.drawImage(foregroundImg, foregroundX, 0, layerWidth, layerHeight);
+  ctx.drawImage(foregroundImg, foregroundX + layerWidth, 0, layerWidth, layerHeight);
 }
 
 function renderPlayer() {
-  ctx.drawImage(playerImg, player.y, player.x, player.height, player.width);
+  ctx.drawImage(playerImg, playerFrameX, 0, 17, 20, player.x, player.y, player.width, player.height);
 }
 
 function renderObstacle() {
-  for (let i = 0; i < obstacleArray.length; i++) {
-    let obstacle = obstacleArray[i];
-    ctx.fillStyle = "green";
-    ctx.fillRect(obstacle.y, obstacle.x, obstacle.height, obstacle.width);
-  }
+  obstacleArray.forEach(obstacle => {
+    ctx.drawImage(obstacle.img, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+  });
 }
 
 function placeObstacle() {
+  let i = Math.floor(obstacleImgs.length * Math.random());
   let obstacle = {
     x: obstacleX,
     y: obstacleY,
     height: obstacleHeight,
-    width: obstacleWidth
+    width: obstacleWidth,
+    img: obstacleImgs[i],
+    index: i
   }
   
   obstacleArray.push(obstacle);
@@ -307,14 +351,14 @@ function isColliding(a, b) {
 }
 
 function render() {
-  ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+  ctx.clearRect(0, 0, canvasHeight, canvasWidth);
   
   //render score
   document.getElementById("score").textContent = displayScore;
   document.getElementById("high-score").textContent = displayHighScore;
   
   
-  renderRoad();
+  renderLayer();
   renderPlayer();
   renderObstacle();
 }
